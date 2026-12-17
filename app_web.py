@@ -3,6 +3,7 @@ import os
 from datetime import datetime, timedelta
 from main_waf import main_waf
 from main_bot import main_bot
+from main_api import main_api
 
 # --- Page Configuration ---
 st.set_page_config(
@@ -99,6 +100,11 @@ st.markdown("""
         padding-top: 0px !important;
     }
 
+    /* Botones de descarga a ancho completo (compatible con cualquier versión de Streamlit) */
+    div[data-testid="stDownloadButton"] button {
+        width: 100% !important;
+    }
+
     .stTextInput>div>div>input {
         border-radius: 8px;
     }
@@ -113,8 +119,8 @@ st.markdown("""
 col_logo, col_title = st.columns([1, 4])
 
 with col_logo:
-    # Optimización: use_container_width=False asegura que respete el tamaño exacto sin estirarlo artificialmente
-    st.image("logo_radware.png", width=200, use_container_width=False)
+    # width=200 fija el tamaño exacto en píxeles (use_container_width fue removido)
+    st.image("logo_radware.png", width=200)
 
 with col_title:
     st.markdown("""
@@ -135,13 +141,14 @@ with st.container():
     
     with col2:
         x_api_key = st.text_input("X-API-KEY", type="password", placeholder="Secret key")
-        service = st.selectbox("Security Service", ["WAF", "BOT"])
+        service = st.selectbox("Security Service", ["WAF", "BOT", "API"])
 
     st.markdown("---")
     st.markdown("### 📅 Time Range & Filters")
     
-    # Configuración de límites de fecha
-    dias_max = 90 if service == "WAF" else 7
+    # Límite de días hacia atrás según el servicio
+    DIAS_MAX_POR_SERVICIO = {"WAF": 30, "BOT": 7, "API": 30}
+    dias_max = DIAS_MAX_POR_SERVICIO.get(service, 7)
     fecha_minima = datetime.now() - timedelta(days=dias_max)
     
     # Generar listas de opciones para los selectbox
@@ -181,7 +188,7 @@ with st.container():
 
 # --- Execution Logic ---
 st.markdown("<br>", unsafe_allow_html=True)
-if st.button("GENERATE JSON", use_container_width=True):
+if st.button("GENERATE JSON"):
     if not domain or not x_api_key or not account_id:
         st.warning("⚠️ Please fill in all the required fields before proceeding.")
     else:
@@ -219,9 +226,12 @@ if st.button("GENERATE JSON", use_container_width=True):
                 if service == "WAF":
                     main_waf(config)
                     generated_file = f"{domain}.json"
-                else:
+                elif service == "BOT":
                     main_bot(config)
                     generated_file = f"{domain}_bot.json"
+                else:  # API
+                    main_api(config)
+                    generated_file = f"{domain}_api.json"
 
             if os.path.exists(generated_file):
                 st.balloons()
@@ -260,8 +270,7 @@ with st.expander("📊 Download Power BI Dashboards", expanded=False):
                     label="📊 Download Report WAF",
                     data=f,
                     file_name="Radware_WAF_Dashboard.pbit",
-                    mime="application/octet-stream",
-                    use_container_width=True
+                    mime="application/octet-stream"
                 )
         else:
             st.caption("⚠️ WAF Executive template file not found")
@@ -273,8 +282,7 @@ with st.expander("📊 Download Power BI Dashboards", expanded=False):
                     label="🤖 Download Report BOT",
                     data=f,
                     file_name="Radware_BOT_Dashboard.pbit",
-                    mime="application/octet-stream",
-                    use_container_width=True
+                    mime="application/octet-stream"
                 )
         else:
             st.caption("⚠️ BOT Executive template file not found")
@@ -295,8 +303,7 @@ with st.expander("📊 Download Power BI Dashboards", expanded=False):
                     label="🔬 Download WAF Event Analysis",
                     data=f,
                     file_name="Radware_WAF_Event_Analysis.pbit",
-                    mime="application/octet-stream",
-                    use_container_width=True
+                    mime="application/octet-stream"
                 )
         else:
             st.caption("⚠️ WAF Event Analysis template file not found")
@@ -308,8 +315,7 @@ with st.expander("📊 Download Power BI Dashboards", expanded=False):
                     label="🧠 Download BOT Event Analysis",
                     data=f,
                     file_name="Radware_BOT_Event_Analysis.pbit",
-                    mime="application/octet-stream",
-                    use_container_width=True
+                    mime="application/octet-stream"
                 )
         else:
             st.caption("⚠️ BOT Event Analysis template file not found")
