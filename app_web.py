@@ -3,7 +3,6 @@ import os
 from datetime import datetime, timedelta
 from main_waf import main_waf
 from main_bot import main_bot
-from main_api import main_api
 
 # --- Page Configuration ---
 st.set_page_config(
@@ -141,14 +140,13 @@ with st.container():
     
     with col2:
         x_api_key = st.text_input("X-API-KEY", type="password", placeholder="Secret key")
-        service = st.selectbox("Security Service", ["WAF", "BOT", "API"])
+        service = st.selectbox("Security Service", ["WAF", "BOT"])
 
     st.markdown("---")
     st.markdown("### 📅 Time Range & Filters")
     
-    # Límite de días hacia atrás según el servicio
-    DIAS_MAX_POR_SERVICIO = {"WAF": 30, "BOT": 7, "API": 30}
-    dias_max = DIAS_MAX_POR_SERVICIO.get(service, 7)
+    # Configuración de límites de fecha
+    dias_max = 30 if service == "WAF" else 7
     fecha_minima = datetime.now() - timedelta(days=dias_max)
     
     # Generar listas de opciones para los selectbox
@@ -226,12 +224,9 @@ if st.button("GENERATE JSON"):
                 if service == "WAF":
                     main_waf(config)
                     generated_file = f"{domain}.json"
-                elif service == "BOT":
+                else:
                     main_bot(config)
                     generated_file = f"{domain}_bot.json"
-                else:  # API
-                    main_api(config)
-                    generated_file = f"{domain}_api.json"
 
             if os.path.exists(generated_file):
                 st.balloons()
